@@ -2,7 +2,11 @@
 
 Record of 29 December 2026. We make this record and the paid API behind it.
 
-We read company home pages and look for the measurement tag that OpenAI asks advertisers to add. Out of 1,057,956 websites, we found it on the sites of **19,823 companies**.
+We read company home pages and look for the measurement tag that OpenAI asks advertisers to add. We found it on the sites of **19,823 companies**, after removing unsafe sites and duplicates.
+
+![Share of the 19,823 companies that also carry another ad tag: Google Ads 69.6%, Microsoft Ads 54.0%, LinkedIn 42.7%, TikTok 30.3%, Reddit 20.9%](assets/chatgpt-ads-numbers.svg)
+
+To find them, we read the home pages of 1,057,956 websites between 26 and 28 December 2026. Websites that we could not open, or that ask not to be read, are not in that number.
 
 ## Which other ad networks do they already use?
 
@@ -59,7 +63,9 @@ The free plan answers 20 requests a month, with up to 10 websites in each one:
 python client.py check --file clients.csv --column website --out result.csv
 ```
 
-[Get a free key](https://rapidapi.com/japanaitools/api/ai-chat-ads-data-companies-leads-and-checker), then follow the [README](README.md). Paid plans are for longer lists.
+[Get a free key](https://rapidapi.com/japanaitools/api/ai-chat-ads-data-companies-leads-and-checker), then follow the [README](README.md). It covers 200 websites a month. Paid plans start at $19 for 500 (December 2026).
+
+No clients yet? See [how to find your first ones](find-first-clients.md).
 
 ## What these numbers do not say
 
