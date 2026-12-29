@@ -1,0 +1,11 @@
+{"manifest_version":"0.3","name":"ai-ads-mcp","display_name":"AI Chat Ads Data","version":"1.0.1",
+"description":"Look up which company websites carry the ChatGPT ads tag, by country and line of business.",
+"long_description":"Ask your assistant which companies are set up for ChatGPT ads, which started or stopped lately, and which other ad tags they carry. A tag shows that a site is set up. It does not prove that an ad is running. Needs a RapidAPI key; there is a free plan with 20 requests a month. Not affiliated with any company named in the data.",
+"author":{"name":"japan-ai-tools","url":"https://github.com/japan-ai-tools"},
+"repository":{"type":"git","url":"https://github.com/japan-ai-tools/ai-ads-mcp"},
+"homepage":"https://github.com/japan-ai-tools/ai-ads-mcp","license":"MIT",
+"keywords":["advertising","chatgpt ads","sales leads","competitor research"],
+"server":{"type":"python","entry_point":"mcp_server.py","mcp_config":{"command":"python3","args":["${__dirname}/mcp_server.py"],"env":{"RAPIDAPI_KEY":"${user_config.rapidapi_key}"},"platform_overrides":{"win32":{"command":"python"}}}},
+"tools":[{"name":"check_websites","description":"Check up to 10 company websites"},{"name":"list_companies","description":"List companies that carry the tag"},{"name":"list_started","description":"Companies that added the tag lately"},{"name":"list_stopped","description":"Companies where the tag is gone"},{"name":"get_totals","description":"Totals of the record"}],
+"user_config":{"rapidapi_key":{"type":"string","title":"RapidAPI key","description":"From the free or a paid plan of AI Chat Ads Data on RapidAPI","sensitive":true,"required":true}},
+"compatibility":{"platforms":["darwin","win32","linux"],"runtimes":{"python":">=3.9"}}}

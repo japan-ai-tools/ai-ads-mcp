@@ -28,7 +28,9 @@ python client.py check typeform.com hubspot.com
 
 ## Use it in Claude, Cursor or another assistant (MCP)
 
-`mcp_server.py` is one file next to `client.py`. Nothing to install. Add it to the settings of your assistant, with the full path on your computer:
+**Claude Desktop:** download `ai-ads-mcp.mcpb` from [Releases](https://github.com/japan-ai-tools/ai-ads-mcp/releases/latest) and open it. Claude asks for your RapidAPI key. Your computer needs Python 3.9 or newer.
+
+**Other assistants:** `mcp_server.py` is one file next to `client.py`. Nothing to install. Add it to the settings of your assistant, with the full path on your computer:
 
 ```json
 {
