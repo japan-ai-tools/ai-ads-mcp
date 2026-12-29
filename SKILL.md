@@ -9,8 +9,8 @@ description: Check whether companies are set up for ChatGPT ads (OpenAI ads) and
 2. Every request counts against the user's monthly plan. `check` takes 10 websites per request. Tell the user how many requests a long list needs before you add `--max-requests`.
 3. Run one of these:
    - `python client.py check typeform.com hubspot.com`
-   - `python client.py check --file clients.csv --column website --csv`
-   - `python client.py companies --country US --business online-store --limit 10`
+   - `python client.py check --file clients.csv --column website --out result.csv`
+   - `python client.py companies --country US --business online-store --limit 10` (`--otherAds meta,tiktok` keeps sites with at least one of them)
    - `python client.py stats`
 4. Report the answer as it is:
    - `seen` = "set up for ChatGPT ads". Never "is advertising now".

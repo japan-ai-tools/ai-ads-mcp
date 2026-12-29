@@ -5,8 +5,8 @@ import json, os, sys
 import client
 
 LIST = {"country": {"type": "string", "description": "Two-letter country codes, separated by commas, for example US,GB"},
-        "business": {"type": "string", "description": "Line of business, for example online-store or software-and-apps. A wrong name returns the full list"},
-        "otherAds": {"type": "string", "description": "Only companies that also carry these ad tags, for example meta,google_ads"},
+        "business": {"type": "string", "description": "Line of business, for example online-store or software-and-apps. With an unknown name you get an error that names all valid ones"},
+        "otherAds": {"type": "string", "description": "Only companies that also carry at least one of these ad tags, for example meta,tiktok. For companies that carry all of them, compare the otherAds field of the answer"},
         "siteSize": {"type": "string", "enum": ["all", "top_100000", "top_10000"]},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Up to 10 on the free plan. Default 10"},
         "cursor": {"type": "string", "description": "nextCursor of the last answer, for the next page"}}
@@ -28,6 +28,7 @@ def use(name, a):
     if not spec: raise client.Problem(f"There is no tool '{str(name)[:40]}'.")
     if not isinstance(a, dict): raise client.Problem("The arguments must be an object.")
     if odd := [k for k in a if k not in spec["inputSchema"]["properties"]]: raise client.Problem(f"'{odd[0][:40]}' is not known. Use: {', '.join(spec['inputSchema']['properties']) or 'no arguments'}.")
+    a = {k: int(v) if isinstance(v, float) and v.is_integer() else ",".join(map(str, v)) if isinstance(v, list) and k != "websites" else v for k, v in a.items()}          # some assistants send 10.0 or a list
     key = os.environ.get("RAPIDAPI_KEY", "").strip()
     if not key: raise client.Problem(f"RAPIDAPI_KEY is not set. The free plan on {client.PAGE} gives a key. Put it in the settings of this server, not in the chat.")
     if name != "check_websites": return client.call(PATHS[name], key, **({"limit": 10, **a} if name != "get_totals" else {}))
@@ -44,7 +45,7 @@ def answer(m):
     p, ok = m.get("params") if isinstance(m.get("params"), dict) else {}, lambda r: {"jsonrpc": "2.0", "id": m["id"], "result": r}
     if m["method"] == "initialize":
         known = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"); asked = p.get("protocolVersion")
-        return ok({"protocolVersion": asked if asked in known else known[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "ai-ads-mcp", "version": "1.0.0"}})
+        return ok({"protocolVersion": asked if asked in known else known[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "ai-ads-mcp", "version": "1.0.1"}})
     if m["method"] == "ping": return ok({})
     if m["method"] == "tools/list": return ok({"tools": TOOLS})
     if m["method"] == "tools/call":
@@ -53,7 +54,7 @@ def answer(m):
     return {"jsonrpc": "2.0", "id": m["id"], "error": {"code": -32601, "message": "Method not found"}}
 
 def main():
-    for s in (sys.stdin, sys.stdout): s.reconfigure(encoding="utf-8")
+    for s in (sys.stdin, sys.stdout): s.reconfigure(encoding="utf-8", errors="replace")          # odd letters must not stop the server
     for line in sys.stdin:
         if not line.strip(): continue
         try: r = answer(json.loads(line))
