@@ -1,5 +1,7 @@
 # AI Ads MCP: find companies that are set up for ChatGPT ads
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-japan-ai-tools-ai-ads-mcp-9683df62/badge.svg)](https://www.tensorblock.co/mcp/servers/github-japan-ai-tools-ai-ads-mcp-9683df62)
+
 Look up company websites, a CSV of clients or leads, or a whole country. You get back who carries the measurement tag for ChatGPT ads, and which other ad tags (Google, Meta, TikTok, LinkedIn, Reddit and more) are on the same site.
 
 Use it as an **MCP server** in Claude, Cursor and other assistants, from the command line, or as a skill. It is a small client for the hosted API **AI Chat Ads Data**.
