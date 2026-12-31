@@ -6,7 +6,7 @@ description: Check whether companies are set up for ChatGPT ads (OpenAI ads) and
 # Check who is set up for ChatGPT ads
 
 1. The key must be in the environment variable `RAPIDAPI_KEY`. If it is missing, tell the user that the free plan on https://rapidapi.com/japanaitools/api/ai-chat-ads-data-companies-leads-and-checker gives one. Never ask the user to paste the key into the chat, and never print it.
-2. Every request counts against the user's monthly plan. `check` takes 10 websites per request. Tell the user how many requests a long list needs before you add `--max-requests`.
+2. Every request counts against the user's monthly plan. `check` takes 10 websites per request. Tell the user how many requests a long list needs before you add `--max-requests`. If a message says that the plan may already have counted a request, tell the user and ask before you send it again. When a long list stopped halfway, use the `--start-at` number from the message, so that finished websites are not paid for twice.
 3. Run one of these:
    - `python client.py check typeform.com hubspot.com`
    - `python client.py check --file clients.csv --column website --out result.csv`

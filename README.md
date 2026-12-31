@@ -92,6 +92,12 @@ Stay on the free plan if you check a short client list now and then. A paid plan
 
 When the requests are used up, the API stops until the next month. It does not add extra requests to your bill. `check` also stops before it needs more than 5 requests, and tells you how many it would take. Prices are from 30 December 2026. The [pricing page](https://rapidapi.com/japanaitools/api/ai-chat-ads-data-companies-leads-and-checker/pricing) has the current ones, and a small RapidAPI fee for traffic above 10 GB a month.
 
+**If an answer gets lost on the way:** a request can be counted by your plan even when its answer never reaches you, for example when your connection drops. This program does not send it again by itself. It tells you, keeps the answers that did arrive, and prints how to go on with only the rest of your list:
+
+```bash
+python client.py check --file clients.csv --column website --start-at 11 --out rest.csv
+```
+
 ## All commands
 
 | You want | Command | Requests |

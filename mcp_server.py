@@ -8,30 +8,31 @@ LIST = {"country": {"type": "string", "description": "Two-letter country codes, 
         "business": {"type": "string", "description": "Line of business, for example online-store or software-and-apps. With an unknown name you get an error that names all valid ones"},
         "otherAds": {"type": "string", "description": "Only companies that also carry at least one of these ad tags, for example meta,tiktok. For companies that carry all of them, compare the otherAds field of the answer"},
         "siteSize": {"type": "string", "enum": ["all", "top_100000", "top_10000"]},
-        "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Up to 10 on the free plan. Default 10"},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Companies per answer: up to 10 on the free plan (default 10), up to 50 on paid plans (default 25). Each answer uses 1 request, whatever the number"},
         "cursor": {"type": "string", "description": "nextCursor of the last answer, for the next page"}}
 DAYS = {"days": {"type": "integer", "minimum": 1, "maximum": 365, "description": "How many days to look back"}}
+NAME, VERSION, NEW = "ai-ads-mcp", "1.0.3", "2026-07-28"
+KNOWN = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")          # versions that start with a handshake
 RULE = " Uses 1 request of the user's monthly plan."
-def tool(name, text, props, need=()):
-    return {"name": name, "description": text + RULE, "inputSchema": {"type": "object", "properties": props, "required": list(need), "additionalProperties": False}, "annotations": {"readOnlyHint": True}}
+def tool(name, title, text, props, need=()):
+    return {"name": name, "title": title, "description": text + RULE, "inputSchema": {"type": "object", "properties": props, "required": list(need), "additionalProperties": False}, "annotations": {"readOnlyHint": True}}
 TOOLS = [
-    tool("check_websites", "Look up whether company websites carry the ChatGPT ads (OpenAI ads) tag, and which other ad tags they carry. 'seen' means set up, not that an ad is running. 'not_covered' means not in the record, not 'no ads'.",
+    tool("check_websites", "Check websites", "Use this when the user names the companies. Look up whether company websites carry the ChatGPT ads (OpenAI ads) tag, and which other ad tags they carry. 'seen' means set up, not that an ad is running. 'not_covered' means not in the record, not 'no ads'.",
          {"websites": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 10, "description": "Up to 10 websites, for example typeform.com"}}, ["websites"]),
-    tool("list_companies", "List companies whose website carries the ChatGPT ads tag, by country, line of business and other ad tags.", LIST),
-    tool("list_started", "List companies that added the ChatGPT ads tag lately. Can be empty.", {**LIST, **DAYS}),
-    tool("list_stopped", "List companies where the ChatGPT ads tag was there before and is gone now. Can be empty.", {**LIST, **DAYS}),
-    tool("get_totals", "Totals of the record: companies by country, line of business and other ad tags.", {})]
+    tool("list_companies", "List companies", "Use this to find companies the user does not know yet. Lists companies whose website carries the ChatGPT ads tag, by country, line of business and other ad tags. For the next page send nextCursor of the answer as cursor.", LIST),
+    tool("list_started", "Companies that started", "List companies that added the ChatGPT ads tag lately. Can be empty.", {**LIST, **DAYS}),
+    tool("list_stopped", "Companies that stopped", "List companies where the ChatGPT ads tag was there before and is gone now. Can be empty.", {**LIST, **DAYS}),
+    tool("get_totals", "Totals", "Only numbers, no company names: how many companies in the record carry the ChatGPT ads tag, by country, line of business and other ad tags.", {})]
 PATHS = {"list_companies": "companies", "list_started": "started", "list_stopped": "stopped", "get_totals": "stats"}
 
 def use(name, a):
-    spec = next((t for t in TOOLS if t["name"] == name), None)
-    if not spec: raise client.Problem(f"There is no tool '{str(name)[:40]}'.")
+    spec = next(t for t in TOOLS if t["name"] == name)
     if not isinstance(a, dict): raise client.Problem("The arguments must be an object.")
     if odd := [k for k in a if k not in spec["inputSchema"]["properties"]]: raise client.Problem(f"'{odd[0][:40]}' is not known. Use: {', '.join(spec['inputSchema']['properties']) or 'no arguments'}.")
     a = {k: int(v) if isinstance(v, float) and v.is_integer() else ",".join(map(str, v)) if isinstance(v, list) and k != "websites" else v for k, v in a.items()}          # some assistants send 10.0 or a list
     key = os.environ.get("RAPIDAPI_KEY", "").strip()
     if not key: raise client.Problem(f"RAPIDAPI_KEY is not set. The free plan on {client.PAGE} gives a key. Put it in the settings of this server, not in the chat.")
-    if name != "check_websites": return client.call(PATHS[name], key, **({"limit": 10, **a} if name != "get_totals" else {}))
+    if name != "check_websites": return client.call(PATHS[name], key, **a)
     sites = a.get("websites")
     if not isinstance(sites, list) or not all(isinstance(x, str) and x.strip() and "," not in x for x in sites): raise client.Problem("'websites' must be a list such as [\"typeform.com\"].")
     sites = list(dict.fromkeys(x.strip() for x in sites))
@@ -42,16 +43,27 @@ def answer(m):
     """The reply to one message, or None when it needs none."""
     if not isinstance(m, dict) or "method" not in m: return None if isinstance(m, dict) and "id" in m else {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Not a request"}}
     if "id" not in m: return None          # a notification
-    p, ok = m.get("params") if isinstance(m.get("params"), dict) else {}, lambda r: {"jsonrpc": "2.0", "id": m["id"], "result": r}
-    if m["method"] == "initialize":
-        known = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"); asked = p.get("protocolVersion")
-        return ok({"protocolVersion": asked if asked in known else known[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "ai-ads-mcp", "version": "1.0.1"}})
-    if m["method"] == "ping": return ok({})
-    if m["method"] == "tools/list": return ok({"tools": TOOLS})
+    p = m.get("params") if isinstance(m.get("params"), dict) else {}
+    def bad(code, text, **data): return {"jsonrpc": "2.0", "id": m["id"], "error": {"code": code, "message": text, **data}}
+    meta = p.get("_meta") if isinstance(p.get("_meta"), dict) else {}; asks = meta.get("io.modelcontextprotocol/protocolVersion")
+    new = asks is not None or m["method"] == "server/discover"          # since 2026-07-28 every request names its version and there is no handshake
+    if new:
+        if not isinstance(asks, str) or not isinstance(meta.get("io.modelcontextprotocol/clientCapabilities"), dict): return bad(-32602, "protocolVersion or clientCapabilities is missing in _meta")
+        if asks != NEW: return bad(-32022, "Unsupported protocol version", data={"supported": [NEW, *KNOWN], "requested": asks})
+    def ok(r, keep=False):
+        if new: r = {"resultType": "complete", **r, **({"ttlMs": 3600000, "cacheScope": "public"} if keep else {}), "_meta": {"io.modelcontextprotocol/serverInfo": {"name": NAME, "version": VERSION}}}
+        return {"jsonrpc": "2.0", "id": m["id"], "result": r}
+    if m["method"] == "server/discover": return ok({"supportedVersions": [NEW, *KNOWN], "capabilities": {"tools": {}}}, True)
+    if m["method"] == "initialize" and not new:
+        asked = p.get("protocolVersion")
+        return ok({"protocolVersion": asked if asked in KNOWN else KNOWN[0], "capabilities": {"tools": {}}, "serverInfo": {"name": NAME, "version": VERSION}})
+    if m["method"] == "ping" and not new: return ok({})
+    if m["method"] == "tools/list": return ok({"tools": TOOLS}, True)
     if m["method"] == "tools/call":
+        if not any(t["name"] == p.get("name") for t in TOOLS): return bad(-32602, "Unknown tool. Use: " + ", ".join(t["name"] for t in TOOLS))
         try: return ok({"content": [{"type": "text", "text": json.dumps(use(p.get("name"), p.get("arguments") or {}), ensure_ascii=False)}]})
-        except client.Problem as e: return ok({"content": [{"type": "text", "text": str(e)}], "isError": True})
-    return {"jsonrpc": "2.0", "id": m["id"], "error": {"code": -32601, "message": "Method not found"}}
+        except client.Problem as e: return ok({"content": [{"type": "text", "text": str(e) + (" Tell the user, and ask before you send it again." if e.lost else "")}], "isError": True})          # an assistant must not spend the plan on repeats by itself
+    return bad(-32601, "Method not found")
 
 def main():
     for s in (sys.stdin, sys.stdout): s.reconfigure(encoding="utf-8", errors="replace")          # odd letters must not stop the server
