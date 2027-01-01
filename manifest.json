@@ -1,4 +1,4 @@
-{"manifest_version":"0.3","name":"ai-ads-mcp","display_name":"AI Chat Ads Data","version":"1.0.3",
+{"manifest_version":"0.3","name":"ai-ads-mcp","display_name":"AI Chat Ads Data","version":"1.0.4",
 "description":"Look up which company websites carry the ChatGPT ads tag, by country and line of business.",
 "long_description":"Ask your assistant which companies are set up for ChatGPT ads, which started or stopped lately, and which other ad tags they carry. A tag shows that a site is set up. It does not prove that an ad is running. Needs a RapidAPI key; there is a free plan with 20 requests a month. Not affiliated with any company named in the data.",
 "author":{"name":"japan-ai-tools","url":"https://github.com/japan-ai-tools"},
